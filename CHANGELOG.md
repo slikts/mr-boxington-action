@@ -1,7 +1,14 @@
 # Changelog
 
 ---
-## [1.10.2](https://github.com/jdx/mr-boxington-action/compare/v1.10.1..v1.10.2) - 2026-12-18
+## [1.10.3](https://github.com/jdx/mr-boxington-action/compare/v1.10.2..v1.10.3) - 2026-12-22
+
+### ⚙️ Miscellaneous Tasks
+
+- **(deps)** bump jdx/mise-action from 5.6.0 to 5.6.1 (#152) by [@dependabot[bot]](https://github.com/dependabot[bot]) in [#152](https://github.com/jdx/mr-boxington-action/pull/152)
+
+---
+## [1.10.2](https://github.com/jdx/mr-boxington-action/compare/v1.10.1..v1.10.2) - 2026-12-19
 
 ### ⚙️ Miscellaneous Tasks
 
