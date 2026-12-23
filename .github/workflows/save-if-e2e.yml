@@ -1,0 +1,45 @@
+name: save-if-e2e
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        payload: [objects, target]
+        save: ['true', 'false']
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          save-on-pull-request: true
+          save-if: ${{ steps.decide.outputs.save != 'false' }}
+          cache-generation: e2e-${{ matrix.payload }}-${{ matrix.save }}
+          github-cache-mode: ${{ matrix.payload }}
+          isolate-objects-cache: ${{ matrix.payload == 'objects' }}
+          working-directory: .github/e2e/fixture
+      - run: mbx build --locked --manifest-path .github/e2e/fixture/Cargo.toml
+      - id: decide
+        run: echo "save=$SAVE" >> "$GITHUB_OUTPUT"
+        env:
+          SAVE: ${{ matrix.save }}
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100" --jq '.actions_caches[]|[.key,.size_in_bytes]|@tsv' | tee caches
+          for payload in objects target; do
+            grep -q -e "e2e-$payload-true" caches || { echo "$payload: nothing saved with true"; exit 1; }
+            if grep -e "e2e-$payload-false" caches; then echo "$payload: saved with false"; exit 1; fi
+          done
