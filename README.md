@@ -420,7 +420,25 @@ An explicit `cache-key` is used as given, so saving pull requests and dispatches
 
 To keep one workflow's entries apart from another's, changing `cache-generation` is simpler and keeps the generated keys.
 
-The `cache-save-eligible` and `cache-save-reason` outputs say whether a run may attempt a save and why, for example `same-repository pull request` or `fork pull request`. An eligible run still skips the save after an exact cache hit or when the job produced nothing to cache.
+The `cache-save-eligible` and `cache-save-reason` outputs say whether a run may attempt a save and why, for example `same-repository pull request` or `fork pull request`. An eligible run still skips the save after an exact cache hit, when the job produced nothing to cache, or when [`save-if`](#skipping-a-save) is `false`.
+
+### Skipping a save
+
+`save-if: false` keeps a run that would save from saving. GitHub evaluates the input again when the job ends, so it can depend on what the job did:
+
+```yaml
+- uses: jdx/mr-boxington-action@v1
+  with:
+    github-cache-mode: objects
+    save-if: ${{ steps.test.outputs.skipped != 'true' }}
+- run: mbx build --workspace
+- id: test
+  run: ./ci/test-if-changed # writes skipped=true when there was nothing to test
+```
+
+This is for a job that sometimes compiles much less than usual. An `objects` entry holds only what its job compiled or restored and used, so a push that skipped its tests saves a small one, and as the newest entry it is what the next jobs restore.
+
+`save-if` only takes a save away. A run that the rules above keep from saving still does not save, and what is restored does not change. An empty value counts as `true`, so naming an output of a step that did not run saves as usual.
 
 ## Remote cache
 
@@ -518,6 +536,7 @@ aliases for `remote-url` and `remote-mode`.
 | `save-on-workflow-dispatch` | `false`               | Save after a successful trusted `workflow_dispatch` run                        |
 | `save-on-pull-request`      | `false`               | Save after a successful same-repository pull request, scoped to it             |
 | `save-on-protected-branch`  | `false`               | Save after a successful push to a protected non-default branch                 |
+| `save-if`                   | `true`                | `false` skips the save; evaluated when the job ends                            |
 | `toolchain`                 |                       | Toolchain the build names, such as `1.91` or `+1.91`; the cache key follows it |
 | `working-directory`         | `.`                   | Cargo workspace whose `target/` the `target` payload caches                    |
 | `incremental`               | `true`                | Keep rustc's incremental state for workspace crates                            |

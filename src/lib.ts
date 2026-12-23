@@ -701,6 +701,20 @@ function eventSavePolicy(run: SaveContext, options: SaveOptions): SaveDecision {
   return {save: false, reason: `${eventName} event`}
 }
 
+/**
+ * `save-if`, which can only take away a save the policy allows.
+ *
+ * GitHub evaluates an action's inputs again for its post step, so an
+ * expression there sees what the steps after this action did. It is empty when
+ * it names an output of a step that has not run, which keeps the default.
+ */
+export function parseSaveIf(value: string): boolean {
+  const setting = value.trim().toLowerCase()
+  if (setting === '' || setting === 'true') return true
+  if (setting === 'false') return false
+  throw new Error(`save-if must be "true" or "false", got ${JSON.stringify(value)}`)
+}
+
 export interface PullRequestRepositories {
   head?: {repo?: {full_name?: string} | null}
   base?: {repo?: {full_name?: string} | null}

@@ -35,6 +35,7 @@ import {
   rustcIdentityArgs,
   cacheModePermitsWrites,
   isSameRepositoryPullRequest,
+  parseSaveIf,
   savePolicy,
   supportsDirectoryBundle,
   targetModeSettings,
@@ -452,6 +453,14 @@ describe('save policy', () => {
     )
     expect(savePolicy({...run, cacheMode: ' READ '}).save).toBe(false)
     expect(cacheModePermitsWrites('read')).toBe(false)
+  })
+
+  it('reads save-if, whose expression is empty until its step has run', () => {
+    expect(parseSaveIf('true')).toBe(true)
+    expect(parseSaveIf('')).toBe(true)
+    expect(parseSaveIf('false')).toBe(false)
+    expect(parseSaveIf(' False ')).toBe(false)
+    expect(() => parseSaveIf('no')).toThrow('save-if must be "true" or "false", got "no"')
   })
 
   it('explains each decision', () => {

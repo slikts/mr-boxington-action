@@ -39,6 +39,7 @@ import {
   normalizedVersion,
   parseBackend,
   parseGithubCacheMode,
+  parseSaveIf,
   parsedMbxVersion,
   primaryCacheKey,
   pullRequestRestoreKey,
@@ -813,6 +814,9 @@ async function runCacheBackend(setup: CacheBackendSetup): Promise<void> {
     : undefined
   const defaultBranch = (context.payload.repository as {default_branch?: string} | undefined)
     ?.default_branch
+  // Only the post step acts on it, once the job has run. Reading it here too
+  // reports a misspelled value before the build instead of after it.
+  parseSaveIf(core.getInput('save-if'))
   const {save, reason: saveReason} = savePolicy(
     {
       eventName: context.eventName,
@@ -1423,6 +1427,9 @@ async function postCache(): Promise<void> {
   const postState = core.getState(POST_STATE)
   // A job that only restores saves no map, and still says what its read did.
   reportWarm()
+  const policySaves = postState === 'github-save'
+  const saveEligible = policySaves && parseSaveIf(core.getInput('save-if'))
+  if (policySaves && !saveEligible) core.info('save-if is false; not saving the mbx cache')
   const isolationRoot = core.getState(CACHE_ISOLATION_ROOT_STATE)
   if (isolationRoot && (postState === 'github-save' || postState === 'github-restore-only')) {
     const savedForm = core.getState(CACHE_BUNDLE_FORM_STATE)
@@ -1446,7 +1453,7 @@ async function postCache(): Promise<void> {
         return saveIsolatedObjectsBundle({
           paths: isolatedPaths,
           primaryKey,
-          saveEligible: postState === 'github-save',
+          saveEligible,
           exactHit: core.getState(CACHE_HIT_STATE) === 'true',
           cargoTarget: targetDirectory,
           prepareExport:
@@ -1493,7 +1500,7 @@ async function postCache(): Promise<void> {
     }
     return
   }
-  if (postState !== 'github-save') return
+  if (!saveEligible) return
   // Before anything below prunes the cache directory the map lives in.
   await saveWarmMap()
   const primaryKey = core.getState(CACHE_KEY_STATE)

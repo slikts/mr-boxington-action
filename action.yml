@@ -49,6 +49,9 @@ inputs:
   save-on-protected-branch:
     description: Save the GitHub cache after a successful push to a protected non-default branch
     default: "false"
+  save-if:
+    description: Set to "false" to save no GitHub cache from a run that would save one; evaluated when the job ends, so it can use the outputs of steps that ran after this action
+    default: "true"
   toolchain:
     description: Rust toolchain the build names on its own command line, such as "1.91"; the generated cache key follows it instead of the default rustc
     required: false
@@ -107,7 +110,7 @@ outputs:
   cache-primary-key:
     description: Primary GitHub cache key used by the action
   cache-save-eligible:
-    description: Whether the GitHub backend may attempt a save after a successful job; an exact cache hit or an empty payload still skips it
+    description: Whether the GitHub backend may attempt a save after a successful job; an exact cache hit, an empty payload or "save-if" still skips it
   cache-save-reason:
     description: Why the GitHub backend may or may not save, such as "fork pull request"
   mbx-version:
